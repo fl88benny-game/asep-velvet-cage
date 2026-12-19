@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breaking the Velvet Cage · ASEP 2026 台詞播放器</title>
+<style>
+  :root {
+    --bg: #1b1020;
+    --bg2: #2a1631;
+    --card: #2f1a37;
+    --card-hover: #3a2144;
+    --line: #4a2d55;
+    --text: #f3e9f5;
+    --muted: #b59fbd;
+    --gold: #f2c14e;
+    --tw: #f2c14e;   /* 台灣隊 */
+    --vn: #e0567a;   /* 越南隊 */
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #4b1f4f 0%, transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, #3b1532 0%, transparent 55%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  header {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 48px 20px 16px;
+  }
+  .eyebrow {
+    color: var(--gold);
+    letter-spacing: .18em;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  h1 {
+    margin: 6px 0 6px;
+    font-size: clamp(28px, 5vw, 44px);
+    line-height: 1.15;
+  }
+  .sub { color: var(--muted); margin: 0; }
+
+  /* 工具列 */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(27, 16, 32, .88);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .toolbar-inner {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 12px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    align-items: center;
+  }
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .toggle input { accent-color: var(--gold); width: 16px; height: 16px; }
+  .btn {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .btn:hover { background: var(--card-hover); }
+  .btn.primary { background: var(--gold); color: #2a1631; border-color: var(--gold); font-weight: 700; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .legend { margin-left: auto; display: flex; gap: 14px; font-size: 13px; color: var(--muted); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+
+  /* 正在播放 */
+  .now {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 0 20px 10px;
+    font-size: 14px;
+    color: var(--gold);
+    min-height: 1em;
+  }
+  .now:empty { display: none; }
+
+  main {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 18px 20px 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* 舞台動作 */
+  .stage {
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    color: var(--muted);
+    font-size: 14px;
+    font-style: italic;
+  }
+  .stage b { color: var(--text); font-style: normal; }
+
+  /* 台詞卡 */
+  .line {
+    position: relative;
+    display: grid;
+    grid-template-columns: 52px 1fr;
+    gap: 14px;
+    width: 100%;
+    text-align: left;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 18px 16px 16px;
+    color: inherit;
+    font: inherit;
+    overflow: hidden;
+    transition: background .15s, border-color .15s, transform .15s;
+  }
+  button.line { cursor: pointer; }
+  button.line:hover { background: var(--card-hover); border-color: var(--gold); transform: translateY(-1px); }
+  button.line:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .line.disabled { opacity: .55; }
+
+  .play {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--gold);
+    color: #2a1631;
+    align-self: start;
+  }
+  .play svg { width: 22px; height: 22px; }
+  .line.disabled .play { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+
+  .speaker {
+    display: inline-block;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: .04em;
+    padding: 1px 10px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  .speaker.tw { background: rgba(242, 193, 78, .16); color: var(--tw); }
+  .speaker.vn { background: rgba(224, 86, 122, .16); color: var(--vn); }
+  .speaker.all { background: rgba(255, 255, 255, .1); color: var(--text); }
+  .noaudio { font-size: 12px; color: var(--muted); margin-left: 8px; }
+  .en { margin: 0; font-size: 17px; }
+  .zh { margin: 8px 0 0; font-size: 15px; color: var(--muted); }
+  body.hide-zh .zh { display: none; }
+  body.only-audio .line.disabled, body.only-audio .stage { display: none; }
+
+  /* 播放中 */
+  .line.playing { background: #45244f; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(242, 193, 78, .18); }
+  .progress {
+    position: absolute; left: 0; bottom: 0;
+    height: 4px; width: 0;
+    background: var(--gold);
+  }
+  .bars { display: none; gap: 3px; align-items: end; height: 20px; }
+  .bars i { width: 4px; background: #2a1631; border-radius: 2px; animation: bounce 0.9s ease-in-out infinite; }
+  .bars i:nth-child(2) { animation-delay: .15s; }
+  .bars i:nth-child(3) { animation-delay: .3s; }
+  .line.playing .bars { display: flex; }
+  .line.playing .icon-play { display: none; }
+  @keyframes bounce { 0%, 100% { height: 5px; } 50% { height: 20px; } }
+
+  @media (max-width: 600px) {
+    .line { grid-template-columns: 42px 1fr; gap: 12px; }
+    .play { width: 42px; height: 42px; }
+    .en { font-size: 16px; }
+    .legend { margin-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bars i { animation: none; height: 14px; }
+    button.line:hover { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">ASEP 2026 · Team Vietnam &amp; Taiwan</div>
+  <h1>Breaking the Velvet Cage</h1>
+  <p class="sub">點擊台詞卡即可播放該句音檔；再點一次停止。</p>
+</header>
+
+<div class="toolbar">
+  <div class="toolbar-inner">
+    <button class="btn primary" id="playAll">▶ 依序播放全部</button>
+    <button class="btn" id="stop">■ 停止</button>
+    <label class="toggle"><input type="checkbox" id="showZh" checked> 顯示中文翻譯</label>
+    <label class="toggle"><input type="checkbox" id="onlyAudio"> 只顯示有音檔的台詞</label>
+    <label class="toggle"><input type="checkbox" id="autoNext"> 播完自動接下一句</label>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--tw)"></span>台灣隊</span>
+      <span><span class="dot" style="background:var(--vn)"></span>越南隊</span>
+    </div>
+  </div>
+</div>
+<div class="now" id="now"></div>
+
+<main id="script"></main>
+
+<script>
+/* ===== 台詞資料 =====
+   audio：對應的 mp3 檔名（放在與 index.html 相同的資料夾）
+   沒有音檔的台詞把 audio 留空即可，之後補上檔名就會自動變成可點擊 */
+const TW = ["Cherry", "Elsa", "Fifi", "Queena", "Sean", "Tim"];
+
+const SCRIPT = [
+  { stage: true,
+    en: "VN1 stands center stage holding a cardboard phone frame. TW1, VN2, VN3, and TW3 hold double-sided cards (green side facing out: K-pop, Gaming) and walk in a circle around VN1, slowly closing in like a cage.",
+    zh: "VN1 站在舞台中央手持紙板手機框。TW1、VN2、VN3 與 TW3 手持雙面字卡（綠色面朝外：K-pop、Gaming），圍著 VN1 繞圈行走，像牢籠一樣慢慢向內逼近。" },
+  { speaker: "Nhi",
+    en: "I only wanted a 5-minute break on social media. Why has it been an hour already? Nobody bullied me. Nobody sent a single hate comment... yet I feel exhausted, insecure about my looks, and left out.",
+    zh: "（裝出疲憊的樣子，放下手機框）我本來只想滑個 5 分鐘社群媒體休息一下，怎麼一轉眼就過了一小時？沒有人霸凌我，也沒有人留一句惡意留言……但我卻覺得筋疲力盡、對外表很沒自信，還覺得被排擠。" },
+  { speaker: "Cherry", audio: "Cherry1.mp3",
+    en: "Welcome to the Velvet Cage. Algorithms don't need hate or bullying to trap teens. They use fun and safe videos to lock us in a filter bubble.",
+    zh: "歡迎來到「天鵝絨牢籠」。演算法不需要仇恨或霸凌就能困住青少年，它們只要用有趣又安全的影片，就能把我們鎖進濾泡（同溫層）裡。" },
+  { speaker: "Vi",
+    en: "Where silent scrolling turns into appearance anxiety, peer comparison, and campus exclusion.",
+    zh: "在這裡，默默滑手機的過程，不知不覺就變成了外貌焦慮、同儕比較，以及校園排擠。" },
+  { speaker: "Fifi", audio: "Fifi1.mp3",
+    en: "Good morning, dear Judges! We are Team Vietnam and Taiwan—from Hanoi Star Haiphong Campus and Wunfu Junior High School.",
+    zh: "（語氣有朝氣、清晰）各位親愛的評審早安！我們是越南與台灣聯隊——來自河內之星海防校區與高雄市立文府國民中學。" },
+  { speaker: "VN + TW",
+    en: "Today, we will show you how we can break the algorithm, rewrite our youth, and build a safer campus!",
+    zh: "（齊聲）今天，我們將向大家展示我們如何破解演算法、改寫青春，並打造更安全的校園！" },
+  { speaker: "Elsa", audio: "Elsa1.mp3",
+    en: "How fast does this Velvet Cage close? To find out, our Taiwan and Vietnam team ran a 10-day test. We made 12 new accounts. They are all set to age 15 on Instagram Reels and YouTube Shorts. The two platforms are from two different companies that let us test how the algorithm works.",
+    zh: "這個「天鵝絨牢籠」關起來的速度有多快？為了找出答案，我們台越團隊進行了為期 10 天的測試。我們在 Instagram Reels 和 YouTube Shorts 上建立了 12 個全新帳號——年齡全部設定為 15 歲。這兩個平台來自不同的公司，讓我們可以測試演算法如何運作。" },
+  { speaker: "Phong",
+    en: "In both countries, we tested 3 groups for 15 minutes daily: a K-pop Group, a Gaming Group, and a Control Group doing a strict three-second, zero-interaction scroll. At minutes 1, 7, and 13, we coded 20 videos in each section. Then we tracked Speed, Topic Match, Emotional Tone, and Local-Global scope. In total, we coded 4,343 videos across 10 days.",
+    zh: "在兩個國家中，我們每天針對 3 個組別進行 15 分鐘的測試：K-pop 組、遊戲組，以及執行嚴格「每三秒滑動一次且零互動」的對照組。在第 1、7、13 分鐘時，我們各編碼 20 支影片，追蹤推薦速度、主題契合度、情感基調與在地／全球範疇。10 天內總計編碼了 4,343 支影片。" },
+  { speaker: "Sean", audio: "Sean1.mp3",
+    en: "Look at Week 1. We checked over 2,000 videos. On Day 5, most of our feeds were related to the target topic. In YouTube Shorts, K-Pop and Gaming hit more than 90%.",
+    zh: "看看第一週的數據。我們檢視了超過 2,000 支影片。到了第 5 天，大部分的推薦內容都已經與目標主題相關。在 YouTube Shorts 中，K-pop 與遊戲類都超過了 90%。" },
+  { speaker: "Fifi", audio: "Fifi2.mp3",
+    en: "In Instagram, K-Pop was at 92% while Gaming was a bit lower at 77%. It is because Instagram focuses more on music and lifestyle.",
+    zh: "在 Instagram 上，K-Pop 達到 92%，遊戲類則稍微低一點，只有 77%，因為 Instagram 的重心比較偏向音樂和生活風格。" },
+  { speaker: "Queena", audio: "Quenna1.mp3",
+    en: "In terms of speed, Instagram recorded the first related content after a minute of scrolling, and by day 5, it appeared on the first video. On the other hand, the algorithm in YouTube Shorts fed related content even faster on just Day 1.",
+    zh: "在速度方面，Instagram 在滑了一分鐘後才出現第一支相關內容，到了第 5 天，它就變成第 1 支影片！另一方面，YouTube Shorts 的演算法在第 1 天就更快地推送相關內容。" },
+  { speaker: "Cherry", audio: "Cherry2.mp3",
+    en: "The feeds in our Control Group were different. There was no single bubble on their feed, so they locked us in by watching videos of different topics.",
+    zh: "我們對照組的動態牆完全不同，上面沒有出現單一的同溫層，所以它們是靠著觀看不同主題的影片來困住我們。" },
+  { speaker: "Châu",
+    en: "The algorithm in the Control Group clearly shows the real differences between Vietnam and Taiwan! Vietnam's feed showed local street food and daily life, while Taiwan's feed showed Taiwanese snacks, baseball, and local news. Our findings show that each country keeps its own local culture —until the algorithm pulls us all into the exact same global bubble!",
+    zh: "對照組的演算法清楚呈現了越南和台灣的真實差異！越南的動態呈現當地街頭美食與日常生活，台灣的動態則呈現台灣小吃、棒球與本地新聞。我們的發現顯示每個國家原本都保有自己的在地文化——直到演算法把我們全都拉進一模一樣的全球濾泡裡！" },
+  { speaker: "Nhi",
+    en: "Even more fascinating, our cross-national data showed clear platform differences: Instagram Reels stayed mostly localized at around 80% of the videos. Meanwhile, YouTube Shorts rapidly pushed global content in both countries, with more than 90% of the videos from other countries.",
+    zh: "更耐人尋味的是，我們的跨國數據顯示出明顯的平台差異：Instagram Reels 大多維持在地化，約有 80% 是本地影片；與此同時，YouTube Shorts 在兩國都迅速推送全球化內容，超過 90% 的影片來自其他國家。" },
+  { speaker: "Quyên",
+    en: "Both Vietnam and Taiwan showed the exact same pattern of topic match, suggesting that filter bubbles are driven by global platform design rather than local user habits.",
+    zh: "越南與台灣呈現出完全相同的主題符合模式，這顯示濾泡（同溫層）是由全球平台的演算法設計所驅動，而非當地使用者的習慣。" },
+  { speaker: "Tim", audio: "Tim1.mp3",
+    en: "Since we set the account age to 15, the apps blocked almost all hateful and bullying content. Nearly 99% of the videos we saw were safe and positive.",
+    zh: "因為帳號設定為 15 歲，平台幾乎擋掉了所有仇恨和霸凌內容。將近 99% 的影片都是安全又正向的。" },
+  { speaker: "Châu",
+    en: "If these videos look harmless, why did our mood logs drop? Our FOMO indicators uncovered the hidden trap. In K-Pop feeds, non-stop exposure to idol body comparisons and concert FOMO quietly crept in.",
+    zh: "如果這些影片看起來都無害，為什麼我們的心情分數還是下降了？FOMO（錯失恐懼症）指標揭露了隱藏的陷阱——在 K-Pop 動態中，不斷接觸偶像身材比較與演唱會 FOMO 的內容，正悄悄滲透進來。" },
+  { speaker: "Tim", audio: "Tim2.mp3",
+    en: "Gaming feeds also looked 99% safe, with content like Roblox on YouTube Shorts. The videos were safe, but we're still hooked. That is the Velvet Cage: a feed that feels comfortable, but is hard to leave.",
+    zh: "遊戲類的推播內容看起來也有 99% 是安全的，例如 YouTube Shorts 上的 Roblox。影片雖然安全，我們卻還是被勾住了。這就是「天鵝絨牢籠」：一個讓人感覺舒服、卻很難離開的動態牆。" },
+  { speaker: "Châu",
+    en: "According to a 2025 study at Western University of Canada, silent scrolling makes us feel nice, so students don't know it makes them tired and makes their world smaller.",
+    zh: "根據加拿大西安大略大學 2025 年的一項研究，「安靜滑手機」會讓人感覺很舒服，因此學生不會察覺到這其實正讓他們感到疲憊，也讓他們的世界變得越來越狹小。" },
+  { speaker: "Huy",
+    en: "In Week 2, we started to break the Algorithm. We used the exact same accounts to test two different escape strategies and discovered that different platforms require different escape weapons.",
+    zh: "在第二週，我們開始破解演算法。我們使用完全相同的帳號，測試兩種不同的逃脫策略，並發現不同的平台需要不同的逃脫武器。" },
+  { speaker: "Queena", audio: "Quenna2.mp3",
+    en: "First, the K-pop Group tried saying 'No' by tapping 'Not Interested' in 2 seconds. K-pop videos dropped from 70% to 38%. However, the apps still fought back and kept sending us similar K-pop idols and concert videos.",
+    zh: "首先，K-pop 組嘗試「說不」——在 2 秒內按下「不感興趣」。K-pop 影片從 70% 降到了 38%。不過，平台還是不斷反撲，持續推送類似的 K-pop 偶像與演唱會影片給我們。" },
+  { speaker: "Vi",
+    en: "Second, the Gaming Group tested the Interest Overwrite Method. In Minute 1, we seeded a calm, creative keyword: 'Drawing and Coloring.' Watching and liking this neutral topic washed away the gaming bubble much faster. The gaming saturation dropped from 35% to 18% in just 4 days!",
+    zh: "接著，遊戲組測試了「興趣覆蓋法」。在第 1 分鐘，我們先種下一個平靜、有創意的關鍵字：「畫畫與著色」。觀看並按讚這個中性的主題，讓遊戲濾泡退散得快得多——短短 4 天內，遊戲飽和度就從 35% 降到 18%！" },
+  { speaker: "Queena", audio: "Queena3.mp3",
+    en: "Our lesson is clear: Both ways help us break free from the algorithm, although using 'Not Interested' recorded a bigger drop than 'Interest Overwrite' to break the algorithm.",
+    zh: "我們的結論很清楚：兩種方法都能幫我們掙脫演算法，不過「不感興趣」造成的下降幅度比「興趣覆蓋法」更大。" },
+  { speaker: "Quyên",
+    en: "To share these findings with our classmates without banning social media, we created an interactive digital game, The Island Kingdom, that students can play at home or in class together.",
+    zh: "為了在不禁止使用社群媒體的前提下，把這些發現帶給同學，我們打造了一款互動式數位遊戲：《數位公民島嶼王國》（The Island Kingdom），學生可以在家或在課堂上一起玩。" },
+  { speaker: "Cherry", audio: "Cherry3.mp3",
+    en: "Based on UNESCO Media Literacy and DQ standards, we built The Island Kingdom, a free-exploration game with 4 zones and 62 Digital Citizenship rules. Players explore Social Media, Digital Wellbeing, Digital Rights, and Cyber Safety. They practice our Week 2 escape tools—like 'Not Interested' and 'Interest Overwrite' while learning how to spot fake news, accept their real selves, and enjoy life away from screens.",
+    zh: "依據 UNESCO 媒體素養與 DQ 標準，我們打造了《數位公民島嶼王國》，這是一款包含 4 大區域、62 條數位公民守則的自由探索遊戲。玩家會探索「社群媒體」、「網路健康」、「網路人權」與「網路安全」，練習第二週的逃脫工具，從中學會辨識假新聞、接納真實的自己，並享受螢幕以外的生活。" },
+  { speaker: "Phong",
+    en: "Guided by cute animal avatars, players freely explore the kingdom at their own pace. At each landmark, a 5-second reflection prompt helps them pause and think before choosing their answer. By exploring all four zones, students learn all the rules to collect 12 Digital Citizen badges, earn a certificate, and share their progress on our Taiwan–Vietnam leaderboard!",
+    zh: "在可愛動物分身的引導下，玩家可以用自己的步調自由探索王國。在每個地標，5 秒的反思提示會幫助他們在選出答案前先停下來想一想。探索完四大區域後，學生可以收集 12 枚數位公民徽章、獲得證書，並在我們的台越排行榜上分享進度！" },
+  { speaker: "Châu",
+    en: "But does the Island Kingdom game actually change teenagers' behavior? To test its real-world effectiveness, we invited 450 students across Vietnam and Taiwan to explore our kingdom.",
+    zh: "但這款《數位公民島嶼王國》遊戲真的能改變青少年的行為嗎？為了測試它在現實生活中的成效，我們邀請了越南與台灣共 450 位學生來探索我們的王國。" },
+  { speaker: "Fifi", audio: "Fifi3.mp3",
+    en: "Before playing, only 32% noticed how scrolling made them feel tired. After playing, 89% said they learned new ways to stay safe online, and 90% promised to take real-world breaks from their screens!",
+    zh: "玩遊戲前，只有 32% 的人察覺滑手機會讓自己感到疲憊；玩完之後，有 89% 的人表示學到了保護網路安全的新方法，更有 90% 的人承諾會在現實生活中離開螢幕好好休息！" },
+  { stage: true,
+    en: "All 12 students step forward into one straight line, lower the red algorithm trap cards to the floor, and raise their Drawing & Coloring artworks and Certified Digital Citizen badges.",
+    zh: "全部 12 位學生向前跨步排成一直線，將紅色的演算法陷阱卡片放低到地面，同時高舉他們的「畫畫與著色作品」以及「認證數位公民徽章」。" },
+  { speaker: "Huy",
+    en: "Algorithms may choose what appears on our screens...",
+    zh: "演算法或許能決定我們的螢幕上出現什麼……" },
+  { speaker: "Elsa", audio: "Elsa2.mp3",
+    en: "...but we choose how we feel, what we do, and how we treat each other.",
+    zh: "……但我們可以決定自己的感受、自己的行動，以及我們如何對待彼此。" },
+  { speaker: "Huy",
+    en: "From Hanoi Star Haiphong...",
+    zh: "從河內之星海防校區……" },
+  { speaker: "Sean", audio: "",
+    en: "...to Wunfu Kaohsiung...",
+    zh: "……到高雄文府國中……" },
+  { speaker: "All",
+    en: "We are breaking the algorithm, rewriting our youth, and building a safer campus together! Thank you for listening!",
+    zh: "我們正在破解演算法、改寫青春，一起打造更安全的校園！謝謝聆聽！" }
+];
+
+/* ===== 畫面 ===== */
+const main = document.getElementById("script");
+const nowEl = document.getElementById("now");
+const audio = new Audio();
+let current = null;      // 目前播放中的卡片
+let queueMode = false;   // 「依序播放全部」模式
+
+const ICON_PLAY = '<svg class="icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+const ICON_MUTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m23 9-6 6M17 9l6 6"/></svg>';
+
+function teamOf(name) {
+  if (name === "All" || name === "VN + TW") return "all";
+  return TW.includes(name) ? "tw" : "vn";
+}
+
+SCRIPT.forEach((item, i) => {
+  if (item.stage) {
+    const div = document.createElement("div");
+    div.className = "stage";
+    div.innerHTML = `<b>[Stage Action]</b> ${item.en}<div class="zh">[舞台動作] ${item.zh}</div>`;
+    main.appendChild(div);
+    return;
+  }
+  const hasAudio = !!item.audio;
+  const el = document.createElement(hasAudio ? "button" : "div");
+  el.className = "line" + (hasAudio ? "" : " disabled");
+  if (hasAudio) {
+    el.type = "button";
+    el.dataset.src = item.audio;
+    el.setAttribute("aria-label", `播放 ${item.speaker} 的台詞`);
+  }
+  el.innerHTML = `
+    <span class="play">${hasAudio ? ICON_PLAY + '<span class="bars"><i></i><i></i><i></i></span>' : ICON_MUTE}</span>
+    <span>
+      <span class="speaker ${teamOf(item.speaker)}">${item.speaker}</span>${hasAudio ? "" : '<span class="noaudio">（尚無音檔）</span>'}
+      <p class="en">${item.en}</p>
+      <p class="zh">${item.zh}</p>
+    </span>
+    ${hasAudio ? '<span class="progress"></span>' : ""}`;
+  if (hasAudio) el.addEventListener("click", () => toggle(el));
+  main.appendChild(el);
+});
+
+const playable = [...main.querySelectorAll("button.line")];
+
+/* ===== 播放控制 ===== */
+function play(el) {
+  if (current) current.classList.remove("playing");
+  current = el;
+  el.classList.add("playing");
+  el.querySelector(".progress").style.width = "0";
+  audio.src = el.dataset.src;
+  audio.play().catch(() => {
+    nowEl.textContent = `⚠ 找不到或無法播放：${el.dataset.src}`;
+    stop(false);
+  });
+  const name = el.querySelector(".speaker").textContent;
+  nowEl.textContent = `♪ 正在播放：${name}（${el.dataset.src}）`;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function stop(clearMsg = true) {
+  audio.pause();
+  if (current) {
+    current.classList.remove("playing");
+    current.querySelector(".progress").style.width = "0";
+  }
+  current = null;
+  queueMode = false;
+  if (clearMsg) nowEl.textContent = "";
+}
+
+function toggle(el) {
+  if (current === el && !audio.paused) { stop(); return; }
+  queueMode = false;
+  play(el);
+}
+
+audio.addEventListener("timeupdate", () => {
+  if (current && audio.duration) {
+    current.querySelector(".progress").style.width = (audio.currentTime / audio.duration * 100) + "%";
+  }
+});
+
+audio.addEventListener("ended", () => {
+  const idx = playable.indexOf(current);
+  const next = playable[idx + 1];
+  const keepQueue = queueMode;
+  if (next && (keepQueue || document.getElementById("autoNext").checked)) {
+    play(next);
+    queueMode = keepQueue;
+  } else {
+    stop();
+  }
+});
+
+document.getElementById("playAll").addEventListener("click", () => {
+  play(playable[0]);
+  queueMode = true;
+});
+document.getElementById("stop").addEventListener("click", () => stop());
+document.getElementById("showZh").addEventListener("change", e => document.body.classList.toggle("hide-zh", !e.target.checked));
+document.getElementById("onlyAudio").addEventListener("change", e => document.body.classList.toggle("only-audio", e.target.checked));
+
+/* Esc 鍵停止播放 */
+document.addEventListener("keydown", e => { if (e.key === "Escape") stop(); });
+</script>
+</body>
+</html>
