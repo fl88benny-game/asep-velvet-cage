@@ -147,6 +147,7 @@
   button.line:hover { background: var(--card-hover); border-color: var(--gold); transform: translateY(-1px); }
   button.line:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   .line.disabled { opacity: .55; }
+  .line.silent .play { visibility: hidden; }
 
   .play {
     width: 52px; height: 52px;
@@ -175,7 +176,7 @@
   .en { margin: 0; font-size: 17px; }
   .zh { margin: 8px 0 0; font-size: 15px; color: var(--muted); }
   body.hide-zh .zh { display: none; }
-  body.only-audio .line.disabled, body.only-audio .stage { display: none; }
+  body.only-audio .line.disabled, body.only-audio .line.silent, body.only-audio .stage { display: none; }
 
   /* 播放中 */
   .line.playing { background: #45244f; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(242, 193, 78, .18); }
@@ -233,32 +234,33 @@
 <script>
 /* ===== 台詞資料 =====
    audio：對應的 mp3 檔名（放在與 index.html 相同的資料夾）
-   沒有音檔的台詞把 audio 留空即可，之後補上檔名就會自動變成可點擊 */
+   還沒有音檔的台詞不寫 audio，之後補上檔名就會自動變成可點擊
+   silent：刻意不放音檔的台詞，只顯示文字 */
 const TW = ["Cherry", "Elsa", "Fifi", "Queena", "Sean", "Tim"];
 
 const SCRIPT = [
   { stage: true,
     en: "VN1 stands center stage holding a cardboard phone frame. TW1, VN2, VN3, and TW3 hold double-sided cards (green side facing out: K-pop, Gaming) and walk in a circle around VN1, slowly closing in like a cage.",
     zh: "VN1 站在舞台中央手持紙板手機框。TW1、VN2、VN3 與 TW3 手持雙面字卡（綠色面朝外：K-pop、Gaming），圍著 VN1 繞圈行走，像牢籠一樣慢慢向內逼近。" },
-  { speaker: "Nhi",
+  { speaker: "Nhi", audio: "Nhi1.mp3",
     en: "I only wanted a 5-minute break on social media. Why has it been an hour already? Nobody bullied me. Nobody sent a single hate comment... yet I feel exhausted, insecure about my looks, and left out.",
     zh: "（裝出疲憊的樣子，放下手機框）我本來只想滑個 5 分鐘社群媒體休息一下，怎麼一轉眼就過了一小時？沒有人霸凌我，也沒有人留一句惡意留言……但我卻覺得筋疲力盡、對外表很沒自信，還覺得被排擠。" },
   { speaker: "Cherry", audio: "Cherry1.mp3",
     en: "Welcome to the Velvet Cage. Algorithms don't need hate or bullying to trap teens. They use fun and safe videos to lock us in a filter bubble.",
     zh: "歡迎來到「天鵝絨牢籠」。演算法不需要仇恨或霸凌就能困住青少年，它們只要用有趣又安全的影片，就能把我們鎖進濾泡（同溫層）裡。" },
-  { speaker: "Vi",
+  { speaker: "Vi", audio: "Vi1.mp3",
     en: "Where silent scrolling turns into appearance anxiety, peer comparison, and campus exclusion.",
     zh: "在這裡，默默滑手機的過程，不知不覺就變成了外貌焦慮、同儕比較，以及校園排擠。" },
   { speaker: "Fifi", audio: "Fifi1.mp3",
     en: "Good morning, dear Judges! We are Team Vietnam and Taiwan—from Hanoi Star Haiphong Campus and Wunfu Junior High School.",
     zh: "（語氣有朝氣、清晰）各位親愛的評審早安！我們是越南與台灣聯隊——來自河內之星海防校區與高雄市立文府國民中學。" },
-  { speaker: "VN + TW",
+  { speaker: "VN + TW", audio: "VN + TW.mp3",
     en: "Today, we will show you how we can break the algorithm, rewrite our youth, and build a safer campus!",
     zh: "（齊聲）今天，我們將向大家展示我們如何破解演算法、改寫青春，並打造更安全的校園！" },
   { speaker: "Elsa", audio: "Elsa1.mp3",
     en: "How fast does this Velvet Cage close? To find out, our Taiwan and Vietnam team ran a 10-day test. We made 12 new accounts. They are all set to age 15 on Instagram Reels and YouTube Shorts. The two platforms are from two different companies that let us test how the algorithm works.",
     zh: "這個「天鵝絨牢籠」關起來的速度有多快？為了找出答案，我們台越團隊進行了為期 10 天的測試。我們在 Instagram Reels 和 YouTube Shorts 上建立了 12 個全新帳號——年齡全部設定為 15 歲。這兩個平台來自不同的公司，讓我們可以測試演算法如何運作。" },
-  { speaker: "Phong",
+  { speaker: "Phong", audio: "Phong1.mp3",
     en: "In both countries, we tested 3 groups for 15 minutes daily: a K-pop Group, a Gaming Group, and a Control Group doing a strict three-second, zero-interaction scroll. At minutes 1, 7, and 13, we coded 20 videos in each section. Then we tracked Speed, Topic Match, Emotional Tone, and Local-Global scope. In total, we coded 4,343 videos across 10 days.",
     zh: "在兩個國家中，我們每天針對 3 個組別進行 15 分鐘的測試：K-pop 組、遊戲組，以及執行嚴格「每三秒滑動一次且零互動」的對照組。在第 1、7、13 分鐘時，我們各編碼 20 支影片，追蹤推薦速度、主題契合度、情感基調與在地／全球範疇。10 天內總計編碼了 4,343 支影片。" },
   { speaker: "Sean", audio: "Sean1.mp3",
@@ -273,34 +275,34 @@ const SCRIPT = [
   { speaker: "Cherry", audio: "Cherry2.mp3",
     en: "The feeds in our Control Group were different. There was no single bubble on their feed, so they locked us in by watching videos of different topics.",
     zh: "我們對照組的動態牆完全不同，上面沒有出現單一的同溫層，所以它們是靠著觀看不同主題的影片來困住我們。" },
-  { speaker: "Châu",
+  { speaker: "Châu", audio: "Chau1.mp3",
     en: "The algorithm in the Control Group clearly shows the real differences between Vietnam and Taiwan! Vietnam's feed showed local street food and daily life, while Taiwan's feed showed Taiwanese snacks, baseball, and local news. Our findings show that each country keeps its own local culture —until the algorithm pulls us all into the exact same global bubble!",
     zh: "對照組的演算法清楚呈現了越南和台灣的真實差異！越南的動態呈現當地街頭美食與日常生活，台灣的動態則呈現台灣小吃、棒球與本地新聞。我們的發現顯示每個國家原本都保有自己的在地文化——直到演算法把我們全都拉進一模一樣的全球濾泡裡！" },
-  { speaker: "Nhi",
+  { speaker: "Nhi", audio: "Nhi2.mp3",
     en: "Even more fascinating, our cross-national data showed clear platform differences: Instagram Reels stayed mostly localized at around 80% of the videos. Meanwhile, YouTube Shorts rapidly pushed global content in both countries, with more than 90% of the videos from other countries.",
     zh: "更耐人尋味的是，我們的跨國數據顯示出明顯的平台差異：Instagram Reels 大多維持在地化，約有 80% 是本地影片；與此同時，YouTube Shorts 在兩國都迅速推送全球化內容，超過 90% 的影片來自其他國家。" },
-  { speaker: "Quyên",
+  { speaker: "Quyên", audio: "Quyen1.mp3",
     en: "Both Vietnam and Taiwan showed the exact same pattern of topic match, suggesting that filter bubbles are driven by global platform design rather than local user habits.",
     zh: "越南與台灣呈現出完全相同的主題符合模式，這顯示濾泡（同溫層）是由全球平台的演算法設計所驅動，而非當地使用者的習慣。" },
   { speaker: "Tim", audio: "Tim1.mp3",
     en: "Since we set the account age to 15, the apps blocked almost all hateful and bullying content. Nearly 99% of the videos we saw were safe and positive.",
     zh: "因為帳號設定為 15 歲，平台幾乎擋掉了所有仇恨和霸凌內容。將近 99% 的影片都是安全又正向的。" },
-  { speaker: "Châu",
+  { speaker: "Châu", audio: "Chau2.mp3",
     en: "If these videos look harmless, why did our mood logs drop? Our FOMO indicators uncovered the hidden trap. In K-Pop feeds, non-stop exposure to idol body comparisons and concert FOMO quietly crept in.",
     zh: "如果這些影片看起來都無害，為什麼我們的心情分數還是下降了？FOMO（錯失恐懼症）指標揭露了隱藏的陷阱——在 K-Pop 動態中，不斷接觸偶像身材比較與演唱會 FOMO 的內容，正悄悄滲透進來。" },
   { speaker: "Tim", audio: "Tim2.mp3",
     en: "Gaming feeds also looked 99% safe, with content like Roblox on YouTube Shorts. The videos were safe, but we're still hooked. That is the Velvet Cage: a feed that feels comfortable, but is hard to leave.",
     zh: "遊戲類的推播內容看起來也有 99% 是安全的，例如 YouTube Shorts 上的 Roblox。影片雖然安全，我們卻還是被勾住了。這就是「天鵝絨牢籠」：一個讓人感覺舒服、卻很難離開的動態牆。" },
-  { speaker: "Châu",
+  { speaker: "Châu", audio: "Chau3.mp3",
     en: "According to a 2025 study at Western University of Canada, silent scrolling makes us feel nice, so students don't know it makes them tired and makes their world smaller.",
     zh: "根據加拿大西安大略大學 2025 年的一項研究，「安靜滑手機」會讓人感覺很舒服，因此學生不會察覺到這其實正讓他們感到疲憊，也讓他們的世界變得越來越狹小。" },
-  { speaker: "Huy",
+  { speaker: "Huy", audio: "Huy1.mp3",
     en: "In Week 2, we started to break the Algorithm. We used the exact same accounts to test two different escape strategies and discovered that different platforms require different escape weapons.",
     zh: "在第二週，我們開始破解演算法。我們使用完全相同的帳號，測試兩種不同的逃脫策略，並發現不同的平台需要不同的逃脫武器。" },
   { speaker: "Queena", audio: "Quenna2.mp3",
     en: "First, the K-pop Group tried saying 'No' by tapping 'Not Interested' in 2 seconds. K-pop videos dropped from 70% to 38%. However, the apps still fought back and kept sending us similar K-pop idols and concert videos.",
     zh: "首先，K-pop 組嘗試「說不」——在 2 秒內按下「不感興趣」。K-pop 影片從 70% 降到了 38%。不過，平台還是不斷反撲，持續推送類似的 K-pop 偶像與演唱會影片給我們。" },
-  { speaker: "Vi",
+  { speaker: "Vi", audio: "Vi2.mp3",
     en: "Second, the Gaming Group tested the Interest Overwrite Method. In Minute 1, we seeded a calm, creative keyword: 'Drawing and Coloring.' Watching and liking this neutral topic washed away the gaming bubble much faster. The gaming saturation dropped from 35% to 18% in just 4 days!",
     zh: "接著，遊戲組測試了「興趣覆蓋法」。在第 1 分鐘，我們先種下一個平靜、有創意的關鍵字：「畫畫與著色」。觀看並按讚這個中性的主題，讓遊戲濾泡退散得快得多——短短 4 天內，遊戲飽和度就從 35% 降到 18%！" },
   { speaker: "Queena", audio: "Queena3.mp3",
@@ -312,10 +314,10 @@ const SCRIPT = [
   { speaker: "Cherry", audio: "Cherry3.mp3",
     en: "Based on UNESCO Media Literacy and DQ standards, we built The Island Kingdom, a free-exploration game with 4 zones and 62 Digital Citizenship rules. Players explore Social Media, Digital Wellbeing, Digital Rights, and Cyber Safety. They practice our Week 2 escape tools—like 'Not Interested' and 'Interest Overwrite' while learning how to spot fake news, accept their real selves, and enjoy life away from screens.",
     zh: "依據 UNESCO 媒體素養與 DQ 標準，我們打造了《數位公民島嶼王國》，這是一款包含 4 大區域、62 條數位公民守則的自由探索遊戲。玩家會探索「社群媒體」、「網路健康」、「網路人權」與「網路安全」，練習第二週的逃脫工具，從中學會辨識假新聞、接納真實的自己，並享受螢幕以外的生活。" },
-  { speaker: "Phong",
+  { speaker: "Phong", audio: "Phong2.mp3",
     en: "Guided by cute animal avatars, players freely explore the kingdom at their own pace. At each landmark, a 5-second reflection prompt helps them pause and think before choosing their answer. By exploring all four zones, students learn all the rules to collect 12 Digital Citizen badges, earn a certificate, and share their progress on our Taiwan–Vietnam leaderboard!",
     zh: "在可愛動物分身的引導下，玩家可以用自己的步調自由探索王國。在每個地標，5 秒的反思提示會幫助他們在選出答案前先停下來想一想。探索完四大區域後，學生可以收集 12 枚數位公民徽章、獲得證書，並在我們的台越排行榜上分享進度！" },
-  { speaker: "Châu",
+  { speaker: "Châu", audio: "Chau4.mp3",
     en: "But does the Island Kingdom game actually change teenagers' behavior? To test its real-world effectiveness, we invited 450 students across Vietnam and Taiwan to explore our kingdom.",
     zh: "但這款《數位公民島嶼王國》遊戲真的能改變青少年的行為嗎？為了測試它在現實生活中的成效，我們邀請了越南與台灣共 450 位學生來探索我們的王國。" },
   { speaker: "Fifi", audio: "Fifi3.mp3",
@@ -324,19 +326,19 @@ const SCRIPT = [
   { stage: true,
     en: "All 12 students step forward into one straight line, lower the red algorithm trap cards to the floor, and raise their Drawing & Coloring artworks and Certified Digital Citizen badges.",
     zh: "全部 12 位學生向前跨步排成一直線，將紅色的演算法陷阱卡片放低到地面，同時高舉他們的「畫畫與著色作品」以及「認證數位公民徽章」。" },
-  { speaker: "Huy",
+  { speaker: "Huy", audio: "Huy2.mp3",
     en: "Algorithms may choose what appears on our screens...",
     zh: "演算法或許能決定我們的螢幕上出現什麼……" },
   { speaker: "Elsa", audio: "Elsa2.mp3",
     en: "...but we choose how we feel, what we do, and how we treat each other.",
     zh: "……但我們可以決定自己的感受、自己的行動，以及我們如何對待彼此。" },
-  { speaker: "Huy",
+  { speaker: "Huy", silent: true,
     en: "From Hanoi Star Haiphong...",
     zh: "從河內之星海防校區……" },
-  { speaker: "Sean", audio: "",
+  { speaker: "Sean", silent: true,
     en: "...to Wunfu Kaohsiung...",
     zh: "……到高雄文府國中……" },
-  { speaker: "All",
+  { speaker: "All", silent: true,
     en: "We are breaking the algorithm, rewriting our youth, and building a safer campus together! Thank you for listening!",
     zh: "我們正在破解演算法、改寫青春，一起打造更安全的校園！謝謝聆聽！" }
 ];
@@ -366,16 +368,16 @@ SCRIPT.forEach((item, i) => {
   }
   const hasAudio = !!item.audio;
   const el = document.createElement(hasAudio ? "button" : "div");
-  el.className = "line" + (hasAudio ? "" : " disabled");
+  el.className = "line" + (hasAudio ? "" : item.silent ? " silent" : " disabled");
   if (hasAudio) {
     el.type = "button";
     el.dataset.src = item.audio;
     el.setAttribute("aria-label", `播放 ${item.speaker} 的台詞`);
   }
   el.innerHTML = `
-    <span class="play">${hasAudio ? ICON_PLAY + '<span class="bars"><i></i><i></i><i></i></span>' : ICON_MUTE}</span>
+    <span class="play">${hasAudio ? ICON_PLAY + '<span class="bars"><i></i><i></i><i></i></span>' : item.silent ? "" : ICON_MUTE}</span>
     <span>
-      <span class="speaker ${teamOf(item.speaker)}">${item.speaker}</span>${hasAudio ? "" : '<span class="noaudio">（尚無音檔）</span>'}
+      <span class="speaker ${teamOf(item.speaker)}">${item.speaker}</span>${hasAudio || item.silent ? "" : '<span class="noaudio">（尚無音檔）</span>'}
       <p class="en">${item.en}</p>
       <p class="zh">${item.zh}</p>
     </span>
@@ -392,7 +394,7 @@ function play(el) {
   current = el;
   el.classList.add("playing");
   el.querySelector(".progress").style.width = "0";
-  audio.src = el.dataset.src;
+  audio.src = encodeURIComponent(el.dataset.src); // 檔名可能含空格或 +
   audio.play().catch(() => {
     nowEl.textContent = `⚠ 找不到或無法播放：${el.dataset.src}`;
     stop(false);
